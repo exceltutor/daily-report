@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SecureX일일 업무보고서 자동 생성기</title>
+  <meta name="description" content="SecureX 기술지원팀의 메신저 대화와 JIRA 데이터를 바탕으로 일일 업무보고서를 만드는 실습용 웹앱">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-mesh" aria-hidden="true">
+    <span class="mesh mesh-1"></span>
+    <span class="mesh mesh-2"></span>
+    <span class="mesh mesh-3"></span>
+  </div>
+
+  <main class="app-shell">
+    <header class="hero-card">
+      <div class="hero-copy">
+        <p class="eyebrow">SecureX 기술지원팀 실습용 웹앱</p>
+        <h1>SecureX일일 업무보고서 자동 생성기</h1>
+        <p class="hero-description">
+          메신저 대화와 JIRA 업무 데이터를 붙여 넣으면, 오늘의 이슈와 내일 계획을 정리한 보고서 초안을 바로 만들 수 있습니다.
+        </p>
+      </div>
+      <div class="hero-badge">
+        <span class="badge-label">현재 단계</span>
+        <strong>화면 구조 및 기본 동작</strong>
+        <span>OpenAI API 연결 전</span>
+      </div>
+    </header>
+
+    <section class="workspace-grid">
+      <div class="editor-column">
+        <section class="card panel">
+          <div class="panel-head panel-head-inline">
+            <div>
+              <h2>OpenAI API Key 설정</h2>
+              <p>AI 보고서 생성에 사용할 키를 저장하거나 삭제할 수 있습니다.</p>
+            </div>
+            <span class="status-pill" id="apiKeyStatus">API Key 미설정</span>
+          </div>
+
+          <div class="field">
+            <label for="apiKeyInput">OpenAI API Key 입력</label>
+            <input
+              type="password"
+              id="apiKeyInput"
+              name="apiKeyInput"
+              placeholder="OpenAI API Key를 입력하세요"
+              autocomplete="off"
+            >
+          </div>
+
+          <div class="button-row">
+            <button type="button" id="saveApiKeyButton" class="btn btn-soft">API Key 저장</button>
+            <button type="button" id="deleteApiKeyButton" class="btn btn-outline">API Key 삭제</button>
+          </div>
+        </section>
+
+        <section class="card panel">
+          <div class="panel-head">
+            <h2>기본 입력</h2>
+            <p>작성일을 지정하고, 참고 데이터를 입력하세요.</p>
+          </div>
+
+          <div class="field">
+            <label for="reportDate">작성일 입력</label>
+            <input type="date" id="reportDate" name="reportDate">
+          </div>
+        </section>
+
+        <section class="card panel">
+          <div class="panel-head">
+            <h2>메신저 대화 내용 입력 영역</h2>
+            <p>메신저 대화 샘플이나 실제 대화 내용을 붙여 넣을 수 있습니다.</p>
+          </div>
+          <textarea id="messengerInput" class="textarea" rows="14" placeholder="메신저 대화 내용을 여기에 붙여 넣어 주세요."></textarea>
+        </section>
+
+        <section class="card panel">
+          <div class="panel-head">
+            <h2>JIRA 업무 데이터 입력 영역</h2>
+            <p>CSV 형식의 JIRA 목록을 입력하면 보고서에 반영됩니다.</p>
+          </div>
+          <textarea id="jiraInput" class="textarea textarea-csv" rows="12" placeholder="JIRA CSV 데이터를 여기에 붙여 넣어 주세요."></textarea>
+        </section>
+      </div>
+
+      <div class="output-column">
+        <section class="card panel sticky-panel">
+          <div class="panel-head panel-head-inline">
+            <div>
+              <h2>보고서 출력 영역</h2>
+              <p>생성된 초안을 확인하고 필요하면 복사할 수 있습니다.</p>
+            </div>
+            <span class="status-pill" id="statusText">대기 중</span>
+          </div>
+          <div class="report-title" id="reportTitle">일일 업무보고서</div>
+          <div class="report-meta">
+            <strong id="reportMode">보고서 생성 방식: 로컬 샘플 생성</strong>
+            <span id="reportHint">로컬 샘플 보고서는 API Key 없이 실행 가능합니다.</span>
+          </div>
+
+          <section class="report-part">
+            <div class="report-part-head">
+              <h3>업무 현황 요약표</h3>
+              <p>메신저 대화와 JIRA 데이터를 종합한 핵심 업무 요약입니다.</p>
+            </div>
+            <div class="table-wrap">
+              <table class="summary-table">
+                <thead>
+                  <tr>
+                    <th scope="col">구분</th>
+                    <th scope="col">주요 내용</th>
+                    <th scope="col">담당자</th>
+                    <th scope="col">상태</th>
+                    <th scope="col">우선순위</th>
+                    <th scope="col">다음 조치</th>
+                  </tr>
+                </thead>
+                <tbody id="summaryTableBody">
+                  <tr class="empty-row">
+                    <td colspan="6">보고서를 생성하면 업무 현황 요약표가 표시됩니다.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="report-part">
+            <div class="report-part-head">
+              <h3>일일 업무보고서 본문</h3>
+              <p>팀장 공유용 톤으로 정리된 본문입니다.</p>
+            </div>
+            <pre id="reportOutput" class="report-output" aria-live="polite">보고서가 아직 생성되지 않았습니다.
+샘플 데이터를 불러온 뒤 로컬 샘플 보고서 생성 버튼을 눌러 보세요.</pre>
+          </section>
+
+          <div class="report-footer">
+            <div id="reportGeneratedAt" class="generated-at">생성 시각: -</div>
+          </div>
+
+          <div class="button-row">
+            <button type="button" id="copyButton" class="btn btn-secondary">보고서 복사</button>
+            <button type="button" id="downloadButton" class="btn btn-soft">TXT로 다운로드</button>
+            <button type="button" id="resetButton" class="btn btn-outline">초기화</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="card action-bar">
+      <div class="action-copy">
+        <p class="eyebrow">실습 도우미</p>
+        <h2>샘플 데이터를 바로 불러와서 보고서 초안을 확인해 보세요.</h2>
+        <p>샘플 버튼은 현재 폴더의 참고 파일을 읽어서 입력 영역을 자동으로 채웁니다.</p>
+      </div>
+      <div class="action-buttons">
+        <button type="button" id="sampleButton" class="btn btn-soft">샘플 데이터 불러오기</button>
+        <button type="button" id="generateButton" class="btn btn-primary">로컬 샘플 보고서 생성</button>
+        <button type="button" id="aiGenerateButton" class="btn btn-primary">AI 보고서 생성</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
